@@ -9,5 +9,5 @@ const key: string | undefined =
 
 export const supabase: SupabaseClient | null = url && key ? createClient(url, key) : null;
 
-/** The Nutri Partners app hub: the logo and "All apps" in the header lead back there. */
+/** The Nutri Partners Intranet: the logo and "Intranet" in the header lead back there. */
 export const HUB_URL: string = (env.VITE_HUB_URL || 'https://nutripartners.vercel.app').replace(/\/+$/, '');
