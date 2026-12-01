@@ -11,8 +11,8 @@ Aplikacja do neutralizacji dokumentów dostawców dla Nutri Partners. Pracownik 
 Interfejs aplikacji, komunikaty, ostrzeżenia i e-maile są po angielsku (system „Document Neutralization”).
 
 - **Logowanie** e-mailem i hasłem, wspólnym kontem Nutri Partners. Publicznej rejestracji nie ma.
-  - **Konta, zaproszenia, reset hasła i uprawnienia** są tylko w centrum aplikacji: https://nutripartners.vercel.app → User management (repo `pnedzka/nutri_hub`). „Forgot password?” prowadzi tam.
-  - **Dostęp:** aplikacja wpuszcza administratorów i osoby, które mają `neutralizer` w `profiles.apps`. Pozostali po zalogowaniu widzą komunikat o braku dostępu i link do centrum.
+  - **Konta, zaproszenia, reset hasła i uprawnienia** są tylko w Intranecie: https://nutripartners.vercel.app → User management (repo `pnedzka/nutri_hub`). „Forgot password?” prowadzi tam.
+  - **Dostęp:** aplikacja wpuszcza administratorów i osoby, które mają `neutralizer` w `profiles.apps`. Pozostali po zalogowaniu widzą komunikat o braku dostępu i link do Intranetu.
 - **Wejście:** PDF z warstwą tekstową, skany PDF, zdjęcia (JPG/PNG) i dokumenty Word (DOCX), do 20 MB.
 - **Neutralizacja.** Usuwane są:
   - dane identyfikujące dostawcę: nazwa, adresy, NIP, kontakty, osoby, numery dokumentów i certyfikatów dostawcy,
@@ -29,9 +29,9 @@ Interfejs aplikacji, komunikaty, ostrzeżenia i e-maile są po angielsku (system
 - **Moje dokumenty:** lista własnych plików ze statusem i liczbą ostrzeżeń.
 - **Administrator:**
   - podgląd wszystkich dokumentów z oznaczeniem właściciela, filtrami po właścicielu i statusie oraz wyszukiwarką,
-  - konta zakłada i zmienia się w centrum aplikacji (User management).
+  - konta zakłada i zmienia się w Intranecie (User management).
 - **Historia zmian każdego dokumentu:** kto, kiedy i co potwierdził, poprawił, usunął lub przywrócił.
-- **Powrót do centrum aplikacji:** logo i przycisk „All apps” w nagłówku prowadzą do https://nutripartners.vercel.app (zmienna `VITE_HUB_URL`).
+- **Powrót do Intranetu:** logo i przycisk „Intranet” w nagłówku prowadzą do https://nutripartners.vercel.app (zmienna `VITE_HUB_URL`).
 
 ## Jak aplikacja pilnuje, żeby nic nie zostało zmyślone
 
@@ -69,7 +69,7 @@ Kod: `shared/verify.ts` (sprawdzanie), `shared/printable.ts` (co trafia na papie
 | Baza Supabase | `nutri-documentation` (`edzjkumjutffodfpasmf`) | `nutri-dev` (`xmcwvpgtaxlpswxghuqq`), osobne konta testowe |
 | Zmienne w Vercelu | Production | Preview |
 
-W Preview przeglądarka używa `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, a serwer `SUPABASE_URL` i `SUPABASE_SECRET_KEY` bazy dev; `VITE_HUB_URL` prowadzi do centrum dev. Dokumenty z dev trafiają do bazy i Storage `nutri-dev`.
+W Preview przeglądarka używa `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY`, a serwer `SUPABASE_URL` i `SUPABASE_SECRET_KEY` bazy dev; `VITE_HUB_URL` prowadzi do Intranetu dev. Dokumenty z dev trafiają do bazy i Storage `nutri-dev`.
 
 1. **Praca:** gałąź od `develop` i PR do `develop` (squash). Każdy PR ma własny podgląd; po scaleniu zmiana jest pod stałym adresem dev.
 2. **Wydanie na produkcję** (na polecenie właściciela): PR `develop` → `main`, scalany **merge commitem**, nie squashem, żeby gałęzie się nie rozjechały. Vercel wdraża `main` w ok. minutę. Cofnięcie: Vercel → Deployments → poprzednie wdrożenie → Instant Rollback.
@@ -96,16 +96,16 @@ Darmowa baza dev usypia się po 7 dniach bez użycia. Wybudzenie: Supabase → p
 3. **Deployments → Redeploy.** Przy buildzie skrypt `scripts/migrate.mjs` sam założy tabele i prywatne buckety (`db/schema.sql`). Skrypt można bezpiecznie uruchamiać wielokrotnie.
 4. **Pierwsze konto.** Supabase → **Authentication → Users → Add user** (e-mail z `ADMIN_EMAILS`, hasło, „Auto Confirm User”).
    - Po zalogowaniu ta osoba jest administratorem.
-   - Kolejne konta zakłada w centrum aplikacji (https://nutripartners.vercel.app → User management).
+   - Kolejne konta zakłada w Intranecie (https://nutripartners.vercel.app → User management).
 5. W Supabase → **Authentication → Sign In / Providers** wyłącz „Allow new users to sign up”. Konta zakłada tylko administrator.
 
 ## Konta i uprawnienia
 
-Zakładanie kont, zaproszenia e-mailem, reset hasła, role, imiona i uprawnienia do aplikacji są w centrum aplikacji Nutri Partners (`pnedzka/nutri_hub`, https://nutripartners.vercel.app → User management). Neutralizator tylko loguje i sprawdza dostęp:
+Zakładanie kont, zaproszenia e-mailem, reset hasła, role, imiona i uprawnienia do aplikacji są w Intranecie Nutri Partners (`pnedzka/nutri_hub`, https://nutripartners.vercel.app → User management). Neutralizator tylko loguje i sprawdza dostęp:
 - `profiles.apps` (`text[]`) musi zawierać `neutralizer`, chyba że osoba jest administratorem (`api/_lib/auth.ts`, `shared/schema.ts`);
 - kolumnę dodaje `db/schema.sql`: konta sprzed wprowadzenia uprawnień dostały wszystkie aplikacje, nowe konta nie mają żadnej, dopóki administrator ich nie wybierze;
 - `ADMIN_EMAILS` nadal nadaje rolę administratora przy logowaniu (pierwsze konto).
-- **Jedno logowanie przez centrum** (od 18.10.2026): bez sesji aplikacja przekierowuje do centrum (`/sso`), które w razie potrzeby pokazuje logowanie i wraca na tę samą stronę z jednorazowym tokenem w adresie (`#sso=…`, `src/lib/sso.ts`). Wylogowanie tutaj wylogowuje też z centrum (`/logout`). Formularz logowania w aplikacji zostaje jako zapasowy, gdy token nie zadziała.
+- **Jedno logowanie przez Intranetu** (od 18.10.2026): bez sesji aplikacja przekierowuje do Intranetu (`/sso`), które w razie potrzeby pokazuje logowanie i wraca na tę samą stronę z jednorazowym tokenem w adresie (`#sso=…`, `src/lib/sso.ts`). Wylogowanie tutaj wylogowuje też z Intranetu (`/logout`). Formularz logowania w aplikacji zostaje jako zapasowy, gdy token nie zadziała.
 
 Limit czasu funkcji to 300 s (`vercel.json`). Długie PDF-y są dzielone na części po 3 strony, czytane równolegle.
 
@@ -154,7 +154,7 @@ Sam `npm run dev` uruchamia tylko frontend (bez `/api`).
 
 ## Monitorowanie
 
-- Błędy przeglądarki i serwera trafiają do **Sentry** (wspólny projekt aplikacji Nutri Partners, tag `app: neutralizer`). Przy nowym rodzaju błędu Sentry wysyła e-mail. Opis całości: README centrum (`pnedzka/nutri_hub`), „Monitorowanie i błędy”.
+- Błędy przeglądarki i serwera trafiają do **Sentry** (wspólny projekt aplikacji Nutri Partners, tag `app: neutralizer`). Przy nowym rodzaju błędu Sentry wysyła e-mail. Opis całości: README Intranetu (`pnedzka/nutri_hub`), „Monitorowanie i błędy”.
 - Zmienne: `SENTRY_DSN` (serwer) i `VITE_SENTRY_DSN` (przeglądarka), ta sama wartość, w Production i Preview. Bez nich nic nie jest wysyłane.
 - Serwer: `logError` z `api/_lib/monitoring.ts` zamiast `console.error`. Przetwarzanie w tle (`waitUntil` w `documents/[id]/process`) samo wysyła zgłoszenia (`flushErrors`). Przeglądarka: `src/lib/monitoring.ts`.
 - **Dokumenty są poufne:** do Sentry trafiają tylko identyfikatory i statusy, nigdy treść, wynik odczytu ani nazwy plików. Nie są wysyłane ciasteczka, nagłówki, treść żądań ani fragment adresu (`#sso=…`).
