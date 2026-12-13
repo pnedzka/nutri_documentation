@@ -22,6 +22,10 @@ Wspólne zasady, zmienne, procedura wydań i pułapki są w `CLAUDE.md` repo `pn
 - **Schemat bazy:** `db/schema.sql` to pełny opis obu baz. Zmianę stosuje się najpierw na `nutri-dev` (MCP Supabase), a przy wydaniu na produkcji, przed scaleniem do `main`. Build nie migruje bazy (brak `POSTGRES_URL_NON_POOLING`). MCP Supabase zawiesza się na `drop …`, więc SQL dzielić na części.
 - Wydanie tylko po „wdrażaj”: PR `develop` → `main` scalany merge commitem, potem sprawdzić wdrożenie produkcyjne.
 
+## Weryfikacja dwuetapowa (od 13.12.2026)
+
+- Admin albo osoba z aplikacją uwierzytelniającą wchodzi tylko z sesją potwierdzoną kodem (`aal2`) albo otwartą jednorazowym linkiem z Intranetu (`amr` `otp`); samo hasło (zapasowy formularz, bezpośrednio Supabase) dostaje 403. Serwer: `shared/session.ts` w `requireUser`; baza: `private.session_ok()` w `is_admin()` i `can_use_app()` (`db/schema.sql`; migracja `mfa_trusted_session_rls`: dev 13.12.2026, produkcja przy wydaniu). Ten sam plik `session.ts` jest w whoisowner i stopkach.
+
 ## Górna belka i stopka (od 12.11.2026)
 
 - `src/components/AppHeader.tsx` i `src/components/Footer.tsx` to identyczne kopie plików z `nutri_hub` (wspólne dla wszystkich aplikacji). Zmieniać je w `nutri_hub` i kopiować tutaj bez zmian; to, co dotyczy tej aplikacji, idzie w propsach (w `src/components/Layout.tsx`). Zakładki (My documents, All documents, My account) są drugim wierszem belki (`nav`). Na ekranach logowania stopka jest bez linków. Wersja w stopce w stylu Apple, „Version 26.1” (build tylko w podpowiedzi): numer z roku i `package.json` (podnosić przy każdym wydaniu, zasady w `CLAUDE.md` Intranetu, „Procedura”) i skrót commita.

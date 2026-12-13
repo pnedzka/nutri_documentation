@@ -1,4 +1,5 @@
 import { canUseApp, type Profile } from '../../shared/schema.js';
+import { hasAuthenticator, sessionProblem } from '../../shared/session.js';
 import { HttpError } from './http.js';
 import { db } from './supabase.js';
 
@@ -28,11 +29,16 @@ async function signedInProfile(request: Request): Promise<Profile> {
   const user = data.user;
   const email = (user.email ?? '').toLowerCase();
   const shouldBeAdmin = adminEmails().includes(email);
+  const checkSession = (role: string) => {
+    const problem = sessionProblem(role, hasAuthenticator(user), token);
+    if (problem) throw new HttpError(403, problem);
+  };
 
   const { data: existing, error: readError } = await db().from('profiles').select('id, email, full_name, role, apps').eq('id', user.id).maybeSingle();
   if (readError) throw readError;
   if (existing) {
     // ADMIN_EMAILS only ever grants the role, so the first administrator can sign in without touching the database.
+    checkSession(shouldBeAdmin ? 'admin' : String(existing.role));
     if (shouldBeAdmin && existing.role !== 'admin') {
       await db().from('profiles').update({ role: 'admin' }).eq('id', user.id);
       return { ...(existing as Profile), role: 'admin' };
@@ -46,6 +52,7 @@ async function signedInProfile(request: Request): Promise<Profile> {
     role: shouldBeAdmin ? 'admin' : 'user',
     apps: [],
   };
+  checkSession(profile.role);
   const { error: insertError } = await db().from('profiles').upsert(profile);
   if (insertError) throw insertError;
   return profile;
