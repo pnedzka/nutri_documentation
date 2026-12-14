@@ -108,6 +108,31 @@ create index if not exists account_links_user_idx on public.account_links (user_
 -- through /rest/v1/rpc (Supabase security advisor 0028/0029).
 create schema if not exists private;
 
+-- Two-step verification (13.12.2026, security audit, owner's decision): an administrator, or anyone with a verified
+-- authenticator, counts only with a session confirmed by a code (aal2) or opened by the one-time link the Intranet
+-- gives its apps (amr otp/magiclink, issued only to an aal2 Intranet session). A password alone, typed straight into
+-- an app or Supabase, no longer opens the admin rights or the data behind them. Mirrors sessionProblem in the apps.
+create or replace function private.session_ok()
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce((select auth.jwt()) ->> 'aal', '') = 'aal2'
+    or exists (
+      select 1 from jsonb_array_elements(coalesce((select auth.jwt()) -> 'amr', '[]'::jsonb)) m
+      where m ->> 'method' in ('otp', 'magiclink')
+    )
+    or not exists (
+      select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin'
+      union all
+      select 1 from auth.mfa_factors f where f.user_id = (select auth.uid()) and f.status = 'verified'
+    );
+$$;
+
+revoke all on function private.session_ok() from public;
+
 create or replace function private.is_admin()
 returns boolean
 language sql
@@ -115,12 +140,13 @@ stable
 security definer
 set search_path = ''
 as $$
-  select exists (select 1 from public.profiles where id = (select auth.uid()) and role = 'admin');
+  select exists (select 1 from public.profiles where id = (select auth.uid()) and role = 'admin') and private.session_ok();
 $$;
 
 revoke all on function private.is_admin() from public;
 grant usage on schema private to authenticated;
 grant execute on function private.is_admin() to authenticated;
+grant execute on function private.session_ok() to authenticated;
 
 -- Whether the signed-in person may use an app of the hub: administrators, or the app id in profiles.apps
 -- (nutri_hub shared/access.ts, canUse).
@@ -134,7 +160,7 @@ as $$
   select exists (
     select 1 from public.profiles
     where id = (select auth.uid()) and (role = 'admin' or app = any (apps))
-  );
+  ) and private.session_ok();
 $$;
 
 revoke all on function private.can_use_app(text) from public;
